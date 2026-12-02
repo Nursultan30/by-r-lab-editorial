@@ -60,6 +60,63 @@
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', schedule, { passive: true });
   paint();
+  // Asman portrait carousel: keyboard, buttons, swipe and accessible auto rotation.
+  const asman = document.querySelector('[data-asman-slider]');
+  if (asman) {
+    const slides = [...asman.querySelectorAll('[data-asman-slide]')];
+    const dots = [...asman.querySelectorAll('[data-asman-dot]')];
+    const currentLabel = asman.querySelector('[data-asman-current]');
+    let current = 0, timer = null, pointerStart = null;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const show = (next) => {
+      current = (next + slides.length) % slides.length;
+      slides.forEach((slide, index) => {
+        const active = index === current;
+        slide.classList.toggle('is-active', active);
+        slide.setAttribute('aria-hidden', String(!active));
+        slide.inert = !active;
+      });
+      dots.forEach((dot, index) => {
+        const active = index === current;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-current', String(active));
+      });
+      if (currentLabel) currentLabel.textContent = String(current + 1).padStart(2, '0');
+    };
+    const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+    const start = () => {
+      stop();
+      if (prefersReducedMotion.matches || document.hidden || slides.length < 2) return;
+      timer = setInterval(() => show(current + 1), 1500);
+    };
+    const change = (next) => { show(next); start(); };
+    asman.querySelector('[data-asman-prev]')?.addEventListener('click', () => change(current - 1));
+    asman.querySelector('[data-asman-next]')?.addEventListener('click', () => change(current + 1));
+    dots.forEach((dot, index) => dot.addEventListener('click', () => change(index)));
+    asman.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); change(current - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); change(current + 1); }
+    });
+    asman.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.pointerType === 'pen') pointerStart = {x:event.clientX,y:event.clientY};
+    }, {passive:true});
+    asman.addEventListener('pointerup', (event) => {
+      if (!pointerStart) return;
+      const dx = event.clientX - pointerStart.x;
+      const dy = event.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) change(current + (dx < 0 ? 1 : -1));
+    }, {passive:true});
+    asman.addEventListener('pointercancel', () => {pointerStart = null;});
+    asman.addEventListener('mouseenter', stop);
+    asman.addEventListener('mouseleave', start);
+    asman.addEventListener('focusin', stop);
+    asman.addEventListener('focusout', (event) => { if (!asman.contains(event.relatedTarget)) start(); });
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+    prefersReducedMotion.addEventListener?.('change', start);
+    show(0);
+    start();
+  }
   const year = document.querySelector('#year');
   if (year) year.textContent = new Date().getFullYear();
 })();
