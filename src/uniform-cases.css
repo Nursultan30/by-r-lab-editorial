@@ -71,7 +71,7 @@
 .asman-case .asman-slider-viewport{position:relative;aspect-ratio:4/5;overflow:hidden;background:#f0efeb}
 .asman-case .asman-slider-slide{position:absolute;inset:0;display:flex;flex-direction:column;margin:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,visibility .4s ease}
 .asman-case .asman-slider-slide.is-active{opacity:1;visibility:visible;pointer-events:auto;z-index:1}
-.asman-case .asman-slider-slide img{width:100%;min-height:0;flex:1;object-fit:contain;object-position:center;background:#f3f2ef}
+.asman-case .asman-slider-slide img{width:100%;height:calc(100% - 44px);aspect-ratio:auto;min-height:0;flex:1 1 auto;object-fit:contain;object-position:center;background:#f3f2ef}
 .asman-case .asman-slider-slide img.asman-slider-model{object-fit:cover;object-position:18% center}
 .asman-case .asman-slider-slide figcaption{flex:0 0 auto;padding:12px 15px;font-size:11px;line-height:1.4;background:#fff;color:#66655f}
 .asman-case .asman-slider-controls{display:flex;align-items:center;justify-content:space-between;padding-top:12px;gap:12px}
