@@ -60,6 +60,8 @@
 .asman-case .blue{border-top:1px solid #deded8;padding-top:45px}
 .asman-case .blue-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin:30px 0}
 .asman-case .blue-grid img{aspect-ratio:4/4;object-fit:contain}
+.asman-case .asman-sketch-figure img{background:#fff;border:1px solid #e4e4de;padding:14px;object-fit:contain}
+@media(max-width:720px){.asman-case .asman-sketch-figure img{aspect-ratio:4/5;padding:10px}}
 .asman-case .technical img{aspect-ratio:16/8;object-fit:contain}
 .asman-case .disclosure{font-size:11px;color:#777}
 @media(max-width:720px){.asman-case{padding:42px 18px}.asman-case .intro,.asman-case .pair,.asman-case .blue-grid{grid-template-columns:1fr}.asman-case .pair{gap:28px;margin-bottom:50px}}
