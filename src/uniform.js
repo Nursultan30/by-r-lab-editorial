@@ -119,4 +119,85 @@
   }
   const year = document.querySelector('#year');
   if (year) year.textContent = new Date().getFullYear();
+
+  // Helios two-color studio lookbook gallery: horizontal snap swipe, color filter, arrows, dots, keyboard.
+  const helios = document.querySelector('[data-helios-gallery]');
+  if (helios) {
+    const section = helios.closest('.u-case-study') || document;
+    const track = helios.querySelector('[data-helios-track]');
+    const allCards = [...helios.querySelectorAll('[data-helios-card]')];
+    const dots = [...helios.querySelectorAll('[data-helios-dot]')];
+    const filterBtns = [...section.querySelectorAll('[data-helios-filter]')];
+    const currentEl = section.querySelector('[data-helios-current]');
+    const totalEl = section.querySelector('[data-helios-total]');
+    const prevBtn = section.querySelector('[data-helios-prev]');
+    const nextBtn = section.querySelector('[data-helios-next]');
+    let activeIdx = 0;
+
+    const visibleCards = () => allCards.filter(c => !c.classList.contains('is-hidden'));
+    const syncIndicators = () => {
+      const cards = visibleCards();
+      if (!cards.length) return;
+      const trackLeft = track.getBoundingClientRect().left;
+      let best = 0, bestDist = Infinity;
+      cards.forEach((card, i) => {
+        const d = Math.abs(card.getBoundingClientRect().left - trackLeft);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      activeIdx = best;
+      if (currentEl) currentEl.textContent = String(best + 1).padStart(2, '0');
+      if (totalEl) totalEl.textContent = String(cards.length).padStart(2, '0');
+      const activeCard = cards[best];
+      const origIndex = allCards.indexOf(activeCard);
+      dots.forEach((dot, i) => {
+        const hidden = allCards[i].classList.contains('is-hidden');
+        dot.classList.toggle('is-hidden', hidden);
+        const on = i === origIndex;
+        dot.classList.toggle('is-active', on);
+        dot.setAttribute('aria-current', String(on));
+      });
+    };
+    const scrollToVisible = (idx) => {
+      const cards = visibleCards();
+      if (!cards.length) return;
+      const target = cards[(idx + cards.length) % cards.length];
+      track.scrollTo({ left: target.offsetLeft - track.offsetLeft, behavior: reduced.matches ? 'auto' : 'smooth' });
+      activeIdx = (idx + cards.length) % cards.length;
+      if (currentEl) currentEl.textContent = String(activeIdx + 1).padStart(2, '0');
+    };
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const color = btn.dataset.heliosFilter;
+        filterBtns.forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        allCards.forEach(card => {
+          const hide = color !== 'all' && card.dataset.color !== color;
+          card.classList.toggle('is-hidden', hide);
+        });
+        track.scrollTo({ left: 0, behavior: 'auto' });
+        syncIndicators();
+      });
+    });
+    prevBtn?.addEventListener('click', () => scrollToVisible(activeIdx - 1));
+    nextBtn?.addEventListener('click', () => scrollToVisible(activeIdx + 1));
+    dots.forEach((dot, origIdx) => {
+      dot.addEventListener('click', () => {
+        const cards = visibleCards();
+        const pos = cards.indexOf(allCards[origIdx]);
+        if (pos !== -1) scrollToVisible(pos);
+      });
+    });
+    helios.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); scrollToVisible(activeIdx - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); scrollToVisible(activeIdx + 1); }
+    });
+    let scrollRaf = 0;
+    track?.addEventListener('scroll', () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; syncIndicators(); });
+    }, { passive: true });
+    syncIndicators();
+  }
 })();
