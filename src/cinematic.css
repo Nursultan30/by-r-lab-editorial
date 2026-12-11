@@ -121,10 +121,19 @@
 .story-stack .story-chapter:last-child .story-image img{object-fit:contain;object-position:center}
 .story-image--sketch{display:flex;align-items:center;justify-content:center;padding:clamp(14px,2vh,26px) clamp(16px,2vw,32px);background:var(--brand-paper)}
 .story-image--sketch img{width:100%;height:100%;object-fit:contain;object-position:center}
-.story-image--cad{display:flex;align-items:center;justify-content:center;background:#EEEAE2}
-.story-image--cad img{width:100%;height:100%;object-fit:cover;object-position:86% center}
+.story-image--cad,.story-stack .story-image--cad{display:flex;align-items:center;justify-content:center;height:auto;max-height:100%;aspect-ratio:4/3;align-self:center;background:#EEEAE2}
+.story-image--cad img{width:100%;height:100%;object-fit:cover;object-position:center}
+.process-visual.process-visual--cad{display:flex;flex-direction:column;height:auto;background:#F4F4F1;border:1px solid var(--color-border)}
+.process-visual--cad .process-visual-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-bottom:1px solid var(--color-border);background:#F5F3EF}
+.process-visual--cad .eyebrow{position:static;color:var(--color-muted);font-size:9px}
+.process-visual--cad .process-counter{position:static;color:var(--color-text);font:500 13px/1 var(--font-mono);letter-spacing:.04em}
+.process-visual--cad .process-visual-media{width:100%;aspect-ratio:4/3;overflow:hidden;background:#EEEAE2}
+.process-visual--cad img{width:100%;height:100%;object-fit:cover;object-position:center;filter:none}
 @media(max-width:900px){
  .story-image--sketch,.story-stack-mobile .story-image--sketch{height:auto;aspect-ratio:1312/1812;max-height:min(56svh,500px);min-height:260px;padding:12px 14px;width:100%}
- .story-image--cad,.story-stack-mobile .story-image--cad{height:auto;aspect-ratio:4/3;max-height:min(44svh,380px);min-height:210px;width:100%}
- .story-image--cad img{object-position:center}
+ .story-image--cad,.story-stack-mobile .story-image--cad{height:auto;aspect-ratio:4/3;max-height:none;min-height:0;width:100%}
+ .process-visual.process-visual--cad{height:auto}
+ .process-visual--cad .process-visual-bar{padding:10px 12px}
+ .process-visual--cad .eyebrow{font-size:8px}
+ .process-visual--cad .process-counter{font-size:12px}
 }
