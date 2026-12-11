@@ -119,3 +119,8 @@
 }
 
 .story-stack .story-chapter:last-child .story-image img{object-fit:contain;object-position:center}
+.story-image--sketch{display:flex;align-items:center;justify-content:center;padding:clamp(14px,2vh,26px) clamp(16px,2vw,32px);background:var(--brand-paper)}
+.story-image--sketch img{width:100%;height:100%;object-fit:contain;object-position:center}
+@media(max-width:900px){
+ .story-image--sketch,.story-stack-mobile .story-image--sketch{height:auto;aspect-ratio:1312/1812;max-height:min(56svh,500px);min-height:260px;padding:12px 14px;width:100%}
+}
