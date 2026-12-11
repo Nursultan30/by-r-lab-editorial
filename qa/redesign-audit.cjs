@@ -21,7 +21,7 @@ await page.locator('#garment').fill('Тестовая модель');await page.
 await page.evaluate(()=>{window.__wa=null;window.open=(url)=>{window.__wa=url;return null}});
 await page.locator('#quoteForm button').click();const form=await page.evaluate(()=>window.__wa);
 await page.locator('#services').scrollIntoViewIfNeeded();await page.locator('.service-card-toggle').first().click();const serviceOpen=await page.locator('.service-card-toggle').first().getAttribute('aria-expanded');
-const report={serviceOpen,sizes,errors,menuOpen,gallery,faqOpen:faq!==null,whatsappLinks:links.length,whatsappAllCorrect:links.every(x=>x.startsWith('https://wa.me/996700551335')),formCorrect:form?.includes('996700551335')&&decodeURIComponent(form).includes('Тестовая модель'),images:await page.locator('img').evaluateAll(a=>a.filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src))};
+const report={serviceOpen,sizes,errors,menuOpen,gallery,faqOpen:faq!==null,whatsappLinks:links.length,whatsappAllCorrect:links.every(x=>x.startsWith('https://wa.me/996551005454')),formCorrect:form?.includes('996551005454')&&decodeURIComponent(form).includes('Тестовая модель'),images:await page.locator('img').evaluateAll(a=>a.filter(i=>i.complete&&!i.naturalWidth).map(i=>i.src))};
 fs.writeFileSync('./redesign-audit.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
 await browser.close();
 })();
