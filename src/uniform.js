@@ -268,4 +268,486 @@
     audio.addEventListener('ended', () => { audio.currentTime = 0; setPlayingUI(false); renderProgress(); });
     renderProgress();
   });
+
+  // =========================================================================
+  // Editorial Atelier Motion Suite (scroll choreography, loupe, size line,
+  // living fitting sheet, magnetic buttons, stitch progress, smooth FAQ)
+  // =========================================================================
+  const finePointer = matchMedia('(pointer: fine)').matches;
+
+  // 1. Editorial scroll reveals, chalk hairlines & subtle desktop parallax
+  const parallaxHosts = [];
+  if (!reduced.matches && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('u-motion-on');
+
+    const markUp = (selector, staggerMs = 0) => {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        if (el.hasAttribute('data-u-reveal')) return;
+        el.setAttribute('data-u-reveal', 'up');
+        if (staggerMs) el.style.setProperty('--u-delay', `${Math.min(i, 5) * staggerMs}ms`);
+      });
+    };
+    const markCurtain = (selector, withParallax = false) => {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        if (el.hasAttribute('data-u-reveal')) return;
+        el.setAttribute('data-u-reveal', 'curtain');
+        el.style.setProperty('--u-delay', `${(i % 3) * 70}ms`);
+        if (withParallax && finePointer && innerWidth > 900) {
+          el.setAttribute('data-u-parallax', '');
+          parallaxHosts.push(el);
+        }
+      });
+    };
+
+    // Hero proof stagger
+    document.querySelectorAll('.u-proof > div').forEach((el, i) => {
+      el.style.setProperty('--u-delay', `${120 + i * 70}ms`);
+    });
+
+    markUp('.u-hero-copy .eyebrow, .u-hero-copy h1, .u-hero-copy > p, .u-hero-copy .button-row', 75);
+    markUp('section h2, .u-case-model-title h3, .u-case-quote, .u-case-review', 0);
+    markUp('.u-partner-card', 85);
+    markUp('.u-industry-copy', 60);
+    markUp('.u-fit-method article', 70);
+    markUp('.u-process-grid li', 60);
+    markUp('.u-material-points article', 75);
+
+    markCurtain('.u-hero-image, .u-case-real, .u-case-detail, .museum-case-hero, .u-materials figure', true);
+    markCurtain('.asman-case .pair figure, .asman-case .blue-grid figure, .museum-case-grid figure, .u-industry-image', false);
+
+    document.querySelectorAll('.u-case-topline, .u-fit-method article, .u-material-points article').forEach((el, i) => {
+      el.setAttribute('data-u-line', '');
+      if (!el.style.getPropertyValue('--u-delay')) {
+        el.style.setProperty('--u-delay', `${(i % 4) * 65}ms`);
+      }
+    });
+
+    const targets = [...document.querySelectorAll('[data-u-reveal], [data-u-line], .u-proof, .u-sheet-preview')];
+    const pending = new Set(targets);
+    const revealEl = (el) => {
+      if (el.classList.contains('is-inview')) return;
+      el.classList.add('is-inview');
+      pending.delete(el);
+      if (el.classList.contains('u-sheet-preview')) {
+        setTimeout(() => el.classList.add('is-signed'), 1150);
+      }
+    };
+
+    const sweepAboveFold = () => {
+      const limit = (innerHeight || 900) * 1.02;
+      pending.forEach(el => {
+        if (el.getBoundingClientRect().top <= limit) {
+          revealEl(el);
+          io.unobserve(el);
+        }
+      });
+    };
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        revealEl(entry.target);
+        io.unobserve(entry.target);
+      });
+    }, { threshold: 0.05, rootMargin: '0px 0px -3% 0px' });
+
+    targets.forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.top <= innerHeight * 0.98) revealEl(el);
+      else io.observe(el);
+    });
+
+    let sweepRaf = 0;
+    const reqSweep = () => { if (!sweepRaf && pending.size) sweepRaf = requestAnimationFrame(() => { sweepRaf = 0; sweepAboveFold(); }); };
+    addEventListener('scroll', reqSweep, { passive: true });
+    addEventListener('hashchange', reqSweep);
+    addEventListener('resize', reqSweep, { passive: true });
+
+    // Subtle desktop parallax on tall editorial images
+    if (parallaxHosts.length) {
+      let pRaf = 0;
+      const updateParallax = () => {
+        pRaf = 0;
+        const vh = innerHeight || 900;
+        parallaxHosts.forEach(host => {
+          const r = host.getBoundingClientRect();
+          if (r.bottom < -60 || r.top > vh + 60) return;
+          const t = ((r.top + r.height * 0.5) / vh - 0.5) * 2; // -1..1
+          const shift = Math.max(-14, Math.min(14, t * -13));
+          host.style.setProperty('--u-py', shift.toFixed(2) + 'px');
+        });
+      };
+      const reqParallax = () => { if (!pRaf) pRaf = requestAnimationFrame(updateParallax); };
+      addEventListener('scroll', reqParallax, { passive: true });
+      addEventListener('resize', reqParallax, { passive: true });
+      updateParallax();
+    }
+  } else {
+    document.querySelector('.u-sheet-preview')?.classList.add('is-signed');
+  }
+
+  // 2. Tailor's Loupe (2.2x desktop magnifier) + Editorial Lightbox (click & mobile tap)
+  const loupeSelectors = [
+    '.u-case-detail',
+    '.u-case-real',
+    '.asman-case .pair figure:first-child',
+    '.asman-case .blue-grid figure:first-child',
+    '.museum-case-grid figure:nth-child(1)',
+    '.museum-case-grid figure:nth-child(2)'
+  ];
+  const loupeHosts = [];
+  loupeSelectors.forEach(sel => {
+    const fig = document.querySelector(sel);
+    const img = fig?.querySelector('img');
+    if (!fig || !img) return;
+    fig.classList.add('u-loupe-host');
+    const badge = document.createElement('span');
+    badge.className = 'u-loupe-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = '<span class="u-loupe-label-desk">Лупа 2.2×</span><span class="u-loupe-label-mob">Увеличить ↗</span>';
+    fig.appendChild(badge);
+    loupeHosts.push({ fig, img });
+  });
+
+  if (loupeHosts.length) {
+    // Fullscreen Lightbox for click / mobile tap
+    const lb = document.createElement('div');
+    lb.className = 'u-lightbox';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Просмотр детали изделия крупным планом');
+    lb.innerHTML = '<button type="button" class="u-lightbox-close" aria-label="Закрыть просмотр">×</button><div class="u-lightbox-frame"><img alt=""/><p class="u-lightbox-cap"></p></div>';
+    document.body.appendChild(lb);
+    const lbImg = lb.querySelector('img');
+    const lbCap = lb.querySelector('.u-lightbox-cap');
+    const lbClose = lb.querySelector('.u-lightbox-close');
+    let lastFocus = null;
+
+    const closeLb = () => {
+      if (!lb.classList.contains('is-open')) return;
+      lb.classList.remove('is-open');
+      document.body.style.overflow = '';
+      if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+    };
+    const openLb = (img, caption) => {
+      lastFocus = document.activeElement;
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || '';
+      lbCap.textContent = caption || img.alt || '';
+      lb.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      lbClose.focus();
+    };
+    lbClose.addEventListener('click', closeLb);
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLb(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('is-open')) closeLb(); });
+
+    // Desktop 2.2x circular tailor's loupe
+    let lens = null;
+    if (finePointer && !reduced.matches) {
+      lens = document.createElement('div');
+      lens.className = 'u-loupe-lens';
+      lens.setAttribute('aria-hidden', 'true');
+      // Build subtle millimeter ruler ticks along circular bezel
+      let ticks = '';
+      for (let deg = 0; deg < 360; deg += 10) {
+        const rad = (deg * Math.PI) / 180;
+        const major = deg % 90 === 0;
+        const mid = deg % 30 === 0;
+        const r1 = 91;
+        const r2 = major ? 81 : mid ? 85 : 88;
+        const x1 = (92 + r1 * Math.cos(rad)).toFixed(1);
+        const y1 = (92 + r1 * Math.sin(rad)).toFixed(1);
+        const x2 = (92 + r2 * Math.cos(rad)).toFixed(1);
+        const y2 = (92 + r2 * Math.sin(rad)).toFixed(1);
+        const col = major ? '#DF481C' : 'rgba(36,37,34,0.42)';
+        const sw = major ? '1.6' : '0.9';
+        ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sw}"/>`;
+      }
+      lens.innerHTML = `<svg viewBox="0 0 184 184" fill="none"><circle cx="92" cy="92" r="90.5" stroke="rgba(255,255,255,0.75)" stroke-width="1"/>${ticks}<line x1="87" y1="92" x2="97" y2="92" stroke="rgba(223,72,28,0.55)" stroke-width="1"/><line x1="92" y1="87" x2="92" y2="97" stroke="rgba(223,72,28,0.55)" stroke-width="1"/></svg><span class="u-loupe-zoom-tag">2.2×</span>`;
+      document.body.appendChild(lens);
+    }
+
+    const ZOOM = 2.2;
+    const LENS_R = 92;
+    let activeHost = null;
+    let targetX = 0, targetY = 0, curX = 0, curY = 0, lRaf = 0;
+
+    const parseObjPos = (str, fallback) => {
+      if (!str) return fallback;
+      if (str === 'left' || str === 'top') return 0;
+      if (str === 'right' || str === 'bottom') return 1;
+      if (str === 'center') return 0.5;
+      if (str.endsWith('%')) return parseFloat(str) / 100;
+      return fallback;
+    };
+
+    const getRenderedBox = (img) => {
+      const rect = img.getBoundingClientRect();
+      const nw = img.naturalWidth || rect.width;
+      const nh = img.naturalHeight || rect.height;
+      const cs = getComputedStyle(img);
+      const fit = cs.objectFit || 'cover';
+      const posParts = (cs.objectPosition || '50% 50%').trim().split(/\s+/);
+      const px = parseObjPos(posParts[0], 0.5);
+      const py = parseObjPos(posParts[1] || posParts[0], 0.5);
+      const boxRatio = rect.width / rect.height;
+      const imgRatio = nw / nh;
+      let rw = rect.width, rh = rect.height;
+      if (fit === 'cover') {
+        if (imgRatio > boxRatio) { rh = rect.height; rw = rh * imgRatio; }
+        else { rw = rect.width; rh = rw / imgRatio; }
+      } else if (fit === 'contain') {
+        if (imgRatio > boxRatio) { rw = rect.width; rh = rw / imgRatio; }
+        else { rh = rect.height; rw = rh * imgRatio; }
+      }
+      const ox = (rect.width - rw) * px;
+      const oy = (rect.height - rh) * py;
+      return { rect, rw, rh, ox, oy };
+    };
+
+    const tickLoupe = () => {
+      lRaf = 0;
+      if (!activeHost || !lens) return;
+      curX += (targetX - curX) * 0.28;
+      curY += (targetY - curY) * 0.28;
+      const { rect, rw, rh, ox, oy } = getRenderedBox(activeHost.img);
+      const rx = curX - rect.left;
+      const ry = curY - rect.top;
+      lens.style.transform = `translate3d(${(curX - LENS_R).toFixed(1)}px, ${(curY - LENS_R).toFixed(1)}px, 0) scale(1)`;
+      lens.style.backgroundSize = `${(rw * ZOOM).toFixed(1)}px ${(rh * ZOOM).toFixed(1)}px`;
+      lens.style.backgroundPosition = `${(LENS_R - (rx - ox) * ZOOM).toFixed(1)}px ${(LENS_R - (ry - oy) * ZOOM).toFixed(1)}px`;
+      if (Math.abs(targetX - curX) > 0.3 || Math.abs(targetY - curY) > 0.3) {
+        lRaf = requestAnimationFrame(tickLoupe);
+      }
+    };
+
+    loupeHosts.forEach(host => {
+      const { fig, img } = host;
+      const capEl = fig.querySelector('figcaption');
+      const capText = capEl ? capEl.textContent.trim().replace(/\s+/g, ' ') : img.alt;
+      fig.addEventListener('click', () => {
+        if (lens) {
+          lens.classList.remove('is-visible');
+          fig.classList.remove('is-loupe-active');
+          activeHost = null;
+        }
+        openLb(img, capText);
+      });
+      if (!lens) return;
+      fig.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || innerWidth <= 800) return;
+        activeHost = host;
+        targetX = curX = e.clientX;
+        targetY = curY = e.clientY;
+        lens.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+        fig.classList.add('is-loupe-active');
+        lens.classList.add('is-visible');
+        tickLoupe();
+      });
+      fig.addEventListener('pointermove', (e) => {
+        if (activeHost !== host || e.pointerType !== 'mouse' || innerWidth <= 800) return;
+        const r = img.getBoundingClientRect();
+        if (e.clientY > r.bottom || e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) {
+          lens.classList.remove('is-visible');
+          fig.classList.remove('is-loupe-active');
+          return;
+        }
+        if (!lens.classList.contains('is-visible')) {
+          lens.classList.add('is-visible');
+          fig.classList.add('is-loupe-active');
+        }
+        targetX = e.clientX;
+        targetY = e.clientY;
+        if (!lRaf) lRaf = requestAnimationFrame(tickLoupe);
+      });
+      fig.addEventListener('pointerleave', () => {
+        if (activeHost === host) activeHost = null;
+        fig.classList.remove('is-loupe-active');
+        lens.classList.remove('is-visible');
+      });
+    });
+    addEventListener('scroll', () => {
+      if (!activeHost || !lens) return;
+      activeHost.fig.classList.remove('is-loupe-active');
+      lens.classList.remove('is-visible');
+      activeHost = null;
+    }, { passive: true });
+  }
+
+  // 3. Interactive Size Line Range Picker (XS -> 5XL) + entrance wave
+  const sizeChips = [...document.querySelectorAll('[data-size-chip]')];
+  const sizeSummary = document.querySelector('[data-size-summary]');
+  const sizeApply = document.querySelector('[data-size-apply]');
+  const minInput = document.querySelector('#u-min');
+  const maxInput = document.querySelector('#u-max');
+  if (sizeChips.length) {
+    let pickA = null, pickB = null;
+    const renderRange = () => {
+      sizeChips.forEach((btn, i) => {
+        btn.classList.remove('is-edge', 'is-in-range');
+        btn.setAttribute('aria-pressed', 'false');
+        if (pickA !== null && pickB === null) {
+          if (i === pickA) { btn.classList.add('is-edge'); btn.setAttribute('aria-pressed', 'true'); }
+        } else if (pickA !== null && pickB !== null) {
+          const lo = Math.min(pickA, pickB), hi = Math.max(pickA, pickB);
+          if (i === lo || i === hi) { btn.classList.add('is-edge'); btn.setAttribute('aria-pressed', 'true'); }
+          else if (i > lo && i < hi) { btn.classList.add('is-in-range'); btn.setAttribute('aria-pressed', 'true'); }
+        }
+      });
+      if (!sizeSummary) return;
+      if (pickA === null) {
+        sizeSummary.innerHTML = 'Нажмите два размера — зададим диапазон';
+      } else if (pickB === null) {
+        const s = sizeChips[pickA].dataset.sizeChip;
+        sizeSummary.innerHTML = `От <b>${s}</b> — выберите второй размер`;
+      } else {
+        const lo = Math.min(pickA, pickB), hi = Math.max(pickA, pickB);
+        const sMin = sizeChips[lo].dataset.sizeChip;
+        const sMax = sizeChips[hi].dataset.sizeChip;
+        const count = hi - lo + 1;
+        sizeSummary.innerHTML = `Диапазон: <b>${sMin} — ${sMax}</b> · ${count} разм.`;
+        if (minInput) minInput.value = sMin;
+        if (maxInput) maxInput.value = sMax;
+      }
+    };
+    sizeChips.forEach((btn, idx) => {
+      btn.addEventListener('click', () => {
+        if (pickA === null || pickB !== null) {
+          pickA = idx;
+          pickB = null;
+        } else {
+          pickB = idx;
+        }
+        renderRange();
+      });
+    });
+    sizeApply?.addEventListener('click', () => {
+      if (pickA !== null && pickB === null) {
+        const s = sizeChips[pickA].dataset.sizeChip;
+        if (minInput) minInput.value = s;
+        if (maxInput) maxInput.value = s;
+      } else if (pickA === null) {
+        if (minInput && !minInput.value) minInput.value = 'XS';
+        if (maxInput && !maxInput.value) maxInput.value = '5XL';
+      }
+    });
+
+    // Sequential stitch wave across XS..5XL when section enters viewport
+    const sizeSection = document.querySelector('#size-line .u-size-set');
+    if (sizeSection && !reduced.matches && 'IntersectionObserver' in window) {
+      const waveIo = new IntersectionObserver((entries) => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        waveIo.disconnect();
+        sizeChips.forEach((btn, i) => {
+          setTimeout(() => {
+            if (pickA !== null) return;
+            btn.classList.add('is-wave');
+            setTimeout(() => btn.classList.remove('is-wave'), 380);
+          }, i * 65);
+        });
+      }, { threshold: 0.35 });
+      waveIo.observe(sizeSection);
+    }
+  }
+
+  // 4. Magnetic CTA buttons, kinetic double-fly arrow & Live Stitch Progress (01 -> 06)
+  document.querySelectorAll('.uniform-page .cta .arr').forEach(arr => {
+    const svg = arr.querySelector('svg');
+    if (!svg || arr.querySelector('.u-arr-clone')) return;
+    const clone = svg.cloneNode(true);
+    clone.classList.add('u-arr-clone');
+    arr.appendChild(clone);
+  });
+  document.querySelectorAll('.uniform-page .u-case-link').forEach(link => {
+    const sp = link.querySelector('span');
+    if (!sp || link.querySelector('.u-fly-wrap')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'u-fly-wrap';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.innerHTML = '<span class="u-fly-arrow">↗</span><span class="u-fly-arrow u-fly-clone">↗</span>';
+    sp.replaceWith(wrap);
+  });
+  if (finePointer && !reduced.matches) {
+    document.querySelectorAll('.uniform-page .cta, .uniform-page .u-case-link').forEach(btn => {
+      btn.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = btn.getBoundingClientRect();
+        const dx = ((e.clientX - r.left) / r.width - 0.5) * 9;
+        const dy = ((e.clientY - r.top) / r.height - 0.5) * 6;
+        btn.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+      });
+      btn.addEventListener('pointerleave', () => {
+        btn.style.transform = '';
+      });
+    });
+  }
+
+  // Live stitch progress in 05 / Как проходит проект
+  const processSec = document.querySelector('#uniform-process');
+  const processMeter = processSec?.querySelector('[data-process-meter]');
+  const processLabel = processSec?.querySelector('[data-process-label]');
+  const processSteps = processSec ? [...processSec.querySelectorAll('.u-process-grid li')] : [];
+  if (processSec && processMeter && processSteps.length) {
+    let lockedStep = -1;
+    const setProcessStep = (idx) => {
+      const clamped = Math.max(0, Math.min(processSteps.length - 1, idx));
+      const p = (clamped + 1) / processSteps.length;
+      processMeter.style.setProperty('--stitch-p', p.toFixed(3));
+      if (processLabel) processLabel.textContent = `ЭТАП ${String(clamped + 1).padStart(2, '0')} / ${String(processSteps.length).padStart(2, '0')}`;
+      processSteps.forEach((li, i) => li.classList.toggle('is-step-active', i === clamped));
+    };
+    processSteps.forEach((li, i) => {
+      li.addEventListener('pointerenter', () => { lockedStep = i; setProcessStep(i); });
+      li.addEventListener('pointerleave', () => { lockedStep = -1; syncProcessScroll(); });
+    });
+    let stRaf = 0;
+    const syncProcessScroll = () => {
+      stRaf = 0;
+      if (lockedStep !== -1) return;
+      const r = processSec.getBoundingClientRect();
+      const vh = innerHeight || 900;
+      const raw = (vh * 0.62 - r.top) / Math.max(1, r.height * 0.72);
+      const t = Math.max(0, Math.min(1, raw));
+      const idx = Math.min(processSteps.length - 1, Math.floor(t * processSteps.length));
+      setProcessStep(idx);
+    };
+    const reqProcess = () => { if (!stRaf) stRaf = requestAnimationFrame(syncProcessScroll); };
+    addEventListener('scroll', reqProcess, { passive: true });
+    addEventListener('resize', reqProcess, { passive: true });
+    syncProcessScroll();
+  }
+
+  // Smooth editorial FAQ accordion
+  document.querySelectorAll('#uniform-faq details').forEach(det => {
+    const sum = det.querySelector('summary');
+    const p = det.querySelector('p');
+    if (!sum || !p) return;
+    const body = document.createElement('div');
+    body.className = 'u-faq-body';
+    p.parentNode.insertBefore(body, p);
+    body.appendChild(p);
+    let anim = null;
+    sum.addEventListener('click', (e) => {
+      if (reduced.matches || typeof body.animate !== 'function') return;
+      e.preventDefault();
+      if (anim) { anim.cancel(); anim = null; }
+      if (!det.open) {
+        det.open = true;
+        const h = body.scrollHeight;
+        anim = body.animate(
+          [{ height: '0px', opacity: 0 }, { height: h + 'px', opacity: 1 }],
+          { duration: 360, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        anim.onfinish = () => { body.style.height = ''; anim = null; };
+      } else {
+        const h = body.scrollHeight;
+        anim = body.animate(
+          [{ height: h + 'px', opacity: 1 }, { height: '0px', opacity: 0 }],
+          { duration: 280, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        anim.onfinish = () => { det.open = false; body.style.height = ''; anim = null; };
+      }
+    });
+  });
 })();

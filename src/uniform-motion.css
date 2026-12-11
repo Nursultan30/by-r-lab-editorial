@@ -1,0 +1,547 @@
+/* By_R.Lab /uniform — Editorial Atelier Motion & Tactile Interactions
+ * Progressive enhancement: everything remains visible without JS or with reduced motion. */
+
+:root {
+  --u-ease: cubic-bezier(.22, 1, .36, 1);
+  --u-ease-fast: cubic-bezier(.25, .9, .3, 1);
+}
+
+/* 1. Editorial scroll reveals & chalk-drawn hairlines (active only when JS adds .u-motion-on) */
+.u-motion-on [data-u-reveal="up"] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition: opacity .82s var(--u-ease) var(--u-delay, 0ms),
+              transform .82s var(--u-ease) var(--u-delay, 0ms);
+  will-change: opacity, transform;
+}
+.u-motion-on [data-u-reveal="up"].is-inview {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+.u-motion-on [data-u-reveal="curtain"] {
+  clip-path: inset(7% 0 0 0);
+  opacity: .2;
+  transition: clip-path .95s var(--u-ease) var(--u-delay, 0ms),
+              opacity .75s var(--u-ease) var(--u-delay, 0ms);
+  will-change: clip-path, opacity;
+}
+.u-motion-on [data-u-reveal="curtain"].is-inview {
+  clip-path: inset(0 0 0 0);
+  opacity: 1;
+  will-change: auto;
+}
+.u-motion-on [data-u-reveal="curtain"] > img {
+  transform: scale(1.065) translate3d(0, var(--u-py, 0px), 0);
+  transition: transform 1.15s var(--u-ease) var(--u-delay, 0ms);
+}
+.u-motion-on [data-u-reveal="curtain"].is-inview > img {
+  transform: scale(1.03) translate3d(0, var(--u-py, 0px), 0);
+}
+/* Parallax images keep smooth direct scroll updates without fighting transition */
+.u-motion-on [data-u-parallax].is-inview > img {
+  transition: transform 0s linear;
+}
+.u-motion-on .u-industry:hover .u-industry-image.is-inview > img {
+  transition: transform .7s var(--u-ease);
+  transform: scale(1.055);
+}
+
+/* Chalk-drawn horizontal border lines on toplines, process cards, material items */
+.u-motion-on [data-u-line] {
+  position: relative;
+}
+.u-motion-on [data-u-line]::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--color-primary, #DF481C);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: .75;
+  transition: transform .9s var(--u-ease) var(--u-delay, 0ms), opacity .6s ease .5s;
+  pointer-events: none;
+}
+.u-motion-on [data-u-line].is-inview::before {
+  transform: scaleX(1);
+  opacity: 0;
+}
+
+/* Smooth hero proof bar stagger */
+.u-motion-on .u-proof > div {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity .65s var(--u-ease) var(--u-delay, 0ms),
+              transform .65s var(--u-ease) var(--u-delay, 0ms);
+}
+.u-motion-on .u-proof.is-inview > div {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* 2. Tailor's Loupe (2.2x desktop detail magnifier + mobile/click fullscreen lightbox) */
+.u-loupe-host {
+  position: relative;
+  cursor: zoom-in;
+}
+@media (pointer: fine) and (min-width: 801px) {
+  .u-loupe-host.is-loupe-active {
+    cursor: none;
+  }
+}
+.u-loupe-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(36, 37, 34, .12);
+  color: #242522;
+  font: 500 9px/1 var(--font-mono, 'JetBrains Mono', monospace);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s var(--u-ease);
+}
+.u-loupe-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #DF481C;
+  flex: none;
+}
+.u-loupe-host.is-loupe-active .u-loupe-badge {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.u-loupe-badge .u-loupe-label-mob { display: none; }
+@media (pointer: coarse), (max-width: 800px) {
+  .u-loupe-badge { top: 10px; right: 10px; padding: 5px 8px; font-size: 8px; }
+  .u-loupe-badge .u-loupe-label-desk { display: none; }
+  .u-loupe-badge .u-loupe-label-mob { display: inline; }
+}
+
+.u-loupe-lens {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 184px;
+  height: 184px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0) scale(.72);
+  transition: opacity .22s var(--u-ease), transform .22s var(--u-ease);
+  background-color: #f4f3ee;
+  background-repeat: no-repeat;
+  box-shadow: 0 18px 44px rgba(18, 19, 17, .28), 0 0 0 1.5px rgba(36, 37, 34, .22), inset 0 0 0 1px rgba(255, 255, 255, .65);
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+.u-loupe-lens.is-visible {
+  opacity: 1;
+}
+.u-loupe-lens svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.u-loupe-zoom-tag {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  background: rgba(36, 37, 34, .78);
+  color: #fff;
+  font: 500 8px/1.2 var(--font-mono, 'JetBrains Mono', monospace);
+  letter-spacing: .12em;
+  border-radius: 999px;
+}
+
+/* Fullscreen Editorial Lightbox (tap/click on detail photos) */
+.u-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background: rgba(20, 21, 19, .86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .32s var(--u-ease), visibility .32s var(--u-ease);
+}
+.u-lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.u-lightbox-frame {
+  position: relative;
+  max-width: min(92vw, 960px);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  transform: translateY(16px) scale(.96);
+  transition: transform .36s var(--u-ease);
+}
+.u-lightbox.is-open .u-lightbox-frame {
+  transform: translateY(0) scale(1);
+}
+.u-lightbox-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 76vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  background: #f5f4ef;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .45);
+}
+.u-lightbox-cap {
+  color: rgba(255, 255, 255, .86);
+  font: 11px/1.5 var(--font-mono, 'JetBrains Mono', monospace);
+  letter-spacing: .04em;
+  text-align: center;
+  max-width: 60ch;
+}
+.u-lightbox-close {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, .32);
+  background: rgba(20, 21, 19, .6);
+  color: #fff;
+  font: 300 26px/1 Inter, Arial, sans-serif;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+.u-lightbox-close:hover,
+.u-lightbox-close:focus-visible {
+  border-color: #DF481C;
+  background: #DF481C;
+  transform: rotate(90deg);
+}
+
+/* 3. Interactive Size Line (XS -> 5XL) & Living Fitting Sheet Signatures */
+.u-size-chips button {
+  appearance: none;
+  background: transparent;
+  color: var(--color-text, #242522);
+  border: 1px solid var(--color-border, #DDDCD5);
+  padding: 15px 5px;
+  text-align: center;
+  font: 13px/1 var(--font-mono, 'JetBrains Mono', monospace);
+  cursor: pointer;
+  position: relative;
+  transition: border-color .24s var(--u-ease),
+              background-color .24s var(--u-ease),
+              color .24s var(--u-ease),
+              transform .24s var(--u-ease);
+}
+.u-size-chips button:hover,
+.u-size-chips button:focus-visible {
+  border-color: #DF481C;
+  color: #BE3C17;
+  transform: translateY(-2px);
+  outline-offset: 2px;
+}
+.u-size-chips button.is-wave {
+  border-color: #DF481C;
+  background: rgba(223, 72, 28, .1);
+  color: #BE3C17;
+  transform: translateY(-2px);
+}
+.u-size-chips button.is-in-range {
+  border-color: rgba(223, 72, 28, .55);
+  background: rgba(223, 72, 28, .08);
+  color: #242522;
+}
+.u-size-chips button.is-edge {
+  border-color: #DF481C;
+  background: #DF481C;
+  color: #fff;
+}
+.u-size-range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: -18px 0 26px;
+  padding: 10px 12px;
+  background: #F7F6F1;
+  border: 1px solid #E2DFD7;
+  font: 10px/1.45 var(--font-mono, 'JetBrains Mono', monospace);
+  color: #5C5D57;
+}
+.u-size-range-bar b {
+  font-weight: 500;
+  color: #242522;
+}
+.u-size-range-apply {
+  color: #BE3C17;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.u-size-range-apply:hover {
+  color: #242522;
+}
+
+/* Living Fitting Sheet rows & SVG handwritten signatures */
+.uniform-page .u-sheet-caption > span.u-sheet-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 5px 9px;
+  border: 1px solid rgba(223, 72, 28, .35);
+  background: rgba(223, 72, 28, .06);
+  font: 500 9px/1 var(--font-mono, 'JetBrains Mono', monospace);
+  letter-spacing: .1em;
+  color: #BE3C17;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .5s var(--u-ease), transform .5s var(--u-ease);
+}
+.u-sheet-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #DF481C;
+}
+.uniform-page .u-sheet-preview.is-signed .u-sheet-caption > span.u-sheet-status {
+  opacity: 1;
+  transform: translateY(0);
+}
+.u-motion-on .u-sheet-table tbody tr {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity .5s var(--u-ease) var(--row-delay, 0ms),
+              transform .5s var(--u-ease) var(--row-delay, 0ms);
+}
+.u-motion-on .u-sheet-preview.is-inview .u-sheet-table tbody tr {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+.u-sig-cell {
+  width: 110px;
+}
+.u-sig-svg {
+  display: block;
+  width: 92px;
+  height: 22px;
+  overflow: visible;
+}
+.u-sig-base {
+  stroke: #CBC8BF;
+  stroke-width: 1;
+}
+.u-sig-stroke {
+  fill: none;
+  stroke: #DF481C;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 220;
+  stroke-dashoffset: 0;
+}
+.u-motion-on .u-sig-stroke {
+  stroke-dashoffset: 220;
+}
+.u-motion-on .u-sheet-preview.is-inview .u-sig-stroke {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset .85s var(--u-ease) var(--sig-delay, 250ms);
+}
+
+/* 4. Magnetic CTA buttons, kinetic double-fly arrow & Live Stitch Progress */
+.uniform-page .cta,
+.uniform-page .u-case-link {
+  transition: background-color .28s var(--u-ease),
+              color .28s var(--u-ease),
+              border-color .28s var(--u-ease),
+              transform .38s var(--u-ease);
+  will-change: transform;
+}
+.uniform-page .cta .arr {
+  position: relative;
+  overflow: hidden;
+}
+.uniform-page .cta:hover .arr {
+  transform: none;
+}
+.uniform-page .cta .arr svg,
+.uniform-page .u-case-link .u-fly-arrow {
+  display: block;
+  transition: transform .42s var(--u-ease);
+}
+.uniform-page .cta .arr .u-arr-clone {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transform: translate3d(-125%, 125%, 0);
+  transition: transform .42s var(--u-ease);
+}
+@media (hover: hover) {
+  .uniform-page .cta:hover .arr svg:first-child,
+  .uniform-page .cta:focus-visible .arr svg:first-child {
+    transform: translate3d(125%, -125%, 0);
+  }
+  .uniform-page .cta:hover .arr .u-arr-clone,
+  .uniform-page .cta:focus-visible .arr .u-arr-clone {
+    transform: translate3d(0, 0, 0);
+  }
+  .uniform-page .u-case-link:hover {
+    background: #242522;
+  }
+  .uniform-page .u-case-link .u-fly-wrap {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    overflow: hidden;
+  }
+  .uniform-page .u-case-link .u-fly-clone {
+    position: absolute;
+    transform: translate3d(-125%, 125%, 0);
+    transition: transform .42s var(--u-ease);
+  }
+  .uniform-page .u-case-link:hover .u-fly-arrow:first-child,
+  .uniform-page .u-case-link:focus-visible .u-fly-arrow:first-child {
+    transform: translate3d(125%, -125%, 0);
+  }
+  .uniform-page .u-case-link:hover .u-fly-clone,
+  .uniform-page .u-case-link:focus-visible .u-fly-clone {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Live stitch progress track in 05 / Как проходит проект */
+.u-process-meter {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: -18px 0 38px;
+}
+.u-process-meter-label {
+  font: 500 10px/1 var(--font-mono, 'JetBrains Mono', monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #BE3C17;
+  white-space: nowrap;
+}
+.u-process-meter-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, #CFCBC0 0 6px, transparent 6px 11px);
+}
+.u-process-meter-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1.5px;
+  width: 100%;
+  background: #DF481C;
+  transform: scaleX(var(--stitch-p, .16));
+  transform-origin: left center;
+  transition: transform .35s var(--u-ease);
+}
+.u-process-meter-needle {
+  position: absolute;
+  top: -5px;
+  left: calc(var(--stitch-p, .16) * 100%);
+  width: 3px;
+  height: 11px;
+  background: #DF481C;
+  transform: translateX(-50%);
+  transition: left .35s var(--u-ease);
+}
+.u-process-grid li {
+  position: relative;
+  transition: border-color .35s var(--u-ease);
+}
+.u-process-grid li > span {
+  display: inline-block;
+  transition: color .3s ease, transform .3s var(--u-ease);
+}
+.u-process-grid li.is-step-active {
+  border-top-color: #DF481C;
+}
+.u-process-grid li.is-step-active > span {
+  color: #DF481C;
+  transform: translateX(4px);
+}
+
+/* Smooth FAQ accordion animation */
+.u-faq details {
+  overflow: hidden;
+}
+.u-faq summary {
+  transition: color .25s ease;
+}
+.u-faq summary:hover {
+  color: #BE3C17;
+}
+.u-faq summary:after {
+  transition: transform .32s var(--u-ease), color .25s ease;
+}
+.u-faq details[open] summary:after {
+  content: '+';
+  transform: rotate(45deg);
+}
+.u-faq .u-faq-body {
+  overflow: hidden;
+}
+
+/* Reduced motion: disable all non-essential transitions and reveals cleanly */
+@media (prefers-reduced-motion: reduce) {
+  .u-motion-on [data-u-reveal="up"],
+  .u-motion-on [data-u-reveal="curtain"],
+  .u-motion-on .u-proof > div,
+  .u-motion-on .u-sheet-table tbody tr {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+  .u-motion-on [data-u-reveal="curtain"] > img,
+  .u-sig-stroke,
+  .u-process-meter-fill,
+  .u-process-meter-needle,
+  .uniform-page .cta,
+  .uniform-page .u-case-link {
+    transform: none !important;
+    transition: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .u-loupe-lens { display: none !important; }
+}
