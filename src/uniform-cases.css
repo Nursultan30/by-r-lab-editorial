@@ -129,3 +129,40 @@
  .u-helios-arrow{width:36px;height:36px}
 }
 @media(prefers-reduced-motion:reduce){.u-helios-track{scroll-behavior:auto}.u-helios-media img{transition:none}}
+
+/* Helios client audio review card */
+.u-case-review{margin-top:clamp(34px,4.5vw,56px);padding:clamp(22px,3vw,36px);background:#fff;border:1px solid #deded7;display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(22px,3.5vw,44px);align-items:center}
+.u-case-review-copy .u-case-eyebrow{margin:0 0 14px}
+.u-case-review-copy blockquote{margin:0;font:400 clamp(17px,1.55vw,22px)/1.45 'Inter',Arial,sans-serif;letter-spacing:-.025em;color:#242522}
+.u-case-review-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:18px;padding-top:14px;border-top:1px solid #ecece6;font:12px/1.4 'Manrope',Arial,sans-serif}
+.u-case-review-meta strong{font-weight:600;color:#242522}
+.u-case-review-meta span{color:#77796f}
+.u-audio-card{background:#f5f4ef;border:1px solid #deddd5;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.u-audio-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font:10px/1.3 'JetBrains Mono',monospace;letter-spacing:.08em}
+.u-audio-badge{color:#b6583a;display:inline-flex;align-items:center;gap:7px}
+.u-audio-badge:before{content:'';width:6px;height:6px;background:#cf6444;border-radius:50%;flex:none}
+.u-audio-card.is-playing .u-audio-badge:before{animation:uAudioPulse 1.2s ease-in-out infinite}
+.u-audio-time{color:#5e6059;white-space:nowrap}
+.u-audio-main{display:flex;align-items:center;gap:16px}
+.u-audio-btn{flex:none;width:54px;height:54px;border:0;background:#cf6444;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .2s,transform .15s}
+.u-audio-btn:hover,.u-audio-btn:focus-visible{background:#242522}
+.u-audio-btn:active{transform:scale(.96)}
+.u-audio-card.is-playing .u-audio-btn{background:#242522}
+.u-audio-icon{width:22px;height:22px}
+.u-audio-icon--pause{display:none}
+.u-audio-card.is-playing .u-audio-icon--play{display:none}
+.u-audio-card.is-playing .u-audio-icon--pause{display:block}
+.u-audio-wave{flex:1 1 auto;min-width:0;height:48px;display:flex;align-items:center;gap:3px;cursor:pointer;padding:4px 0;user-select:none;touch-action:none}
+.u-audio-wave span{flex:1 1 0;height:var(--h,40%);min-height:4px;background:#cbcbc3;border-radius:1px;transition:background .15s ease}
+.u-audio-wave span.is-played{background:#cf6444}
+.u-audio-wave:hover span:not(.is-played){background:#b7b7ae}
+.u-audio-hint{margin:0;font:11px/1.4 'Manrope',Arial,sans-serif;color:#75766e}
+@keyframes uAudioPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
+@media(max-width:900px){
+ .u-case-review{grid-template-columns:1fr;gap:20px;padding:20px 18px}
+ .u-case-review-copy blockquote{font-size:16px}
+ .u-audio-card{padding:16px}
+ .u-audio-btn{width:48px;height:48px}
+ .u-audio-wave{height:42px;gap:2px}
+}
+@media(prefers-reduced-motion:reduce){.u-audio-card.is-playing .u-audio-badge:before{animation:none}}

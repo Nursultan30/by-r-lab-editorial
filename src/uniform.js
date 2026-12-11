@@ -200,4 +200,72 @@
     }, { passive: true });
     syncIndicators();
   }
+
+  // Editorial audio review player (Helios Duty Free)
+  document.querySelectorAll('[data-audio-player]').forEach(card => {
+    const audio = card.querySelector('audio');
+    const toggleBtn = card.querySelector('[data-audio-toggle]');
+    const wave = card.querySelector('[data-audio-wave]');
+    const bars = wave ? [...wave.querySelectorAll('span')] : [];
+    const curEl = card.querySelector('[data-audio-current]');
+    const durEl = card.querySelector('[data-audio-duration]');
+    const statusEl = card.querySelector('[data-audio-status]');
+    if (!audio || !toggleBtn) return;
+
+    const fmt = (sec) => {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const s = Math.floor(sec);
+      return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    };
+    const renderProgress = () => {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 23.3;
+      const ratio = Math.max(0, Math.min(1, (audio.currentTime || 0) / dur));
+      const lit = Math.round(ratio * bars.length);
+      bars.forEach((bar, i) => bar.classList.toggle('is-played', i < lit));
+      if (curEl) curEl.textContent = fmt(audio.currentTime);
+      if (durEl && Number.isFinite(audio.duration) && audio.duration > 0) durEl.textContent = fmt(audio.duration);
+      wave?.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+    };
+    const setPlayingUI = (playing) => {
+      card.classList.toggle('is-playing', playing);
+      toggleBtn.setAttribute('aria-pressed', String(playing));
+      toggleBtn.setAttribute('aria-label', playing ? 'Поставить аудиоотзыв на паузу' : 'Прослушать аудиоотзыв Helios Duty Free');
+      if (statusEl) statusEl.textContent = playing ? 'Воспроизводится… нажмите для паузы' : 'Нажмите, чтобы прослушать голосовой отзыв клиента';
+    };
+    toggleBtn.addEventListener('click', () => {
+      if (audio.paused) {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => setPlayingUI(false));
+      } else {
+        audio.pause();
+      }
+    });
+    const seekByClientX = (clientX) => {
+      if (!wave) return;
+      const r = wave.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 23.3;
+      audio.currentTime = ratio * dur;
+      renderProgress();
+    };
+    wave?.addEventListener('click', (e) => {
+      seekByClientX(e.clientX);
+      if (audio.paused) {
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => setPlayingUI(false));
+      }
+    });
+    wave?.addEventListener('keydown', (e) => {
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 23.3;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleBtn.click(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); audio.currentTime = Math.min(dur, audio.currentTime + 3); renderProgress(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 3); renderProgress(); }
+    });
+    audio.addEventListener('loadedmetadata', renderProgress);
+    audio.addEventListener('timeupdate', renderProgress);
+    audio.addEventListener('play', () => setPlayingUI(true));
+    audio.addEventListener('pause', () => setPlayingUI(false));
+    audio.addEventListener('ended', () => { audio.currentTime = 0; setPlayingUI(false); renderProgress(); });
+    renderProgress();
+  });
 })();
