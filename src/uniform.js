@@ -269,6 +269,205 @@
     renderProgress();
   });
 
+  // Infinite mobile partner carousel (<= 800px): seamless loop, pause/play, prev/next, drag & dots
+  const partnerCarousel = document.querySelector('[data-partner-carousel]');
+  if (partnerCarousel) {
+    const viewport = partnerCarousel.querySelector('[data-partner-viewport]');
+    const track = partnerCarousel.querySelector('[data-partner-track]');
+    const pauseBtn = partnerCarousel.querySelector('[data-partner-pause]');
+    const prevBtn = partnerCarousel.querySelector('[data-partner-prev]');
+    const nextBtn = partnerCarousel.querySelector('[data-partner-next]');
+    const counterEl = partnerCarousel.querySelector('[data-partner-counter]');
+    const stateEl = partnerCarousel.querySelector('[data-partner-state]');
+    const dots = [...partnerCarousel.querySelectorAll('[data-partner-dot]')];
+    const originals = track ? [...track.querySelectorAll('.u-partner-card:not(.is-clone)')] : [];
+    const count = originals.length;
+    const mqMob = matchMedia('(max-width: 800px)');
+
+    if (viewport && track && count > 1) {
+      // Append one cloned cycle for seamless infinite looping on mobile (hidden on desktop via CSS)
+      originals.forEach(card => {
+        const clone = card.cloneNode(true);
+        clone.classList.add('is-clone');
+        clone.setAttribute('aria-hidden', 'true');
+        clone.setAttribute('tabindex', '-1');
+        track.appendChild(clone);
+      });
+
+      let offset = 0;
+      let stride = 280;
+      let loopWidth = stride * count;
+      let userPaused = reduced.matches;
+      let holdPaused = false;
+      let isDragging = false;
+      let draggedPx = 0;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragOriginOffset = 0;
+      let dragAxis = null;
+      let tween = null; // { startVal, delta, startTs, dur }
+      let lastTs = 0;
+      let rafId = 0;
+      const SPEED_PX_PER_SEC = 36;
+
+      const wrap = (val) => loopWidth > 0 ? ((val % loopWidth) + loopWidth) % loopWidth : 0;
+
+      const measure = () => {
+        if (!mqMob.matches) {
+          track.style.transform = '';
+          return;
+        }
+        const first = originals[0];
+        const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 14;
+        const w = first.getBoundingClientRect().width;
+        if (w > 20) {
+          stride = w + gap;
+          loopWidth = stride * count;
+          offset = wrap(offset);
+          render();
+        }
+      };
+
+      const syncUI = () => {
+        const idx = stride > 0 ? Math.round(wrap(offset) / stride) % count : 0;
+        if (counterEl) counterEl.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(count).padStart(2, '0')}`;
+        dots.forEach((d, i) => {
+          const on = i === idx;
+          d.classList.toggle('is-active', on);
+          d.setAttribute('aria-current', String(on));
+        });
+        const pausedNow = userPaused;
+        partnerCarousel.classList.toggle('is-paused', pausedNow);
+        if (pauseBtn) {
+          pauseBtn.setAttribute('aria-pressed', String(pausedNow));
+          pauseBtn.textContent = pausedNow ? '▶' : '⏸';
+          pauseBtn.setAttribute('aria-label', pausedNow ? 'Возобновить прокрутку партнёров' : 'Остановить прокрутку партнёров');
+        }
+        if (stateEl) stateEl.textContent = pausedNow ? 'Пауза' : 'Автопрокрутка';
+      };
+
+      const render = () => {
+        if (!mqMob.matches) return;
+        track.style.transform = `translate3d(${(-offset).toFixed(2)}px, 0, 0)`;
+        syncUI();
+      };
+
+      const animateBy = (delta) => {
+        if (!mqMob.matches) return;
+        measure();
+        tween = { startVal: offset, delta, startTs: performance.now(), dur: reduced.matches ? 0 : 420 };
+      };
+
+      const stepDir = (dir) => {
+        if (!mqMob.matches) return;
+        measure();
+        const curSlot = dir > 0 ? Math.floor((offset + 4) / stride) : Math.ceil((offset - 4) / stride);
+        const target = (curSlot + dir) * stride;
+        animateBy(target - offset);
+      };
+
+      const jumpToIndex = (targetIdx) => {
+        if (!mqMob.matches) return;
+        measure();
+        const targetPos = targetIdx * stride;
+        let diff = targetPos - offset;
+        if (diff > loopWidth / 2) diff -= loopWidth;
+        if (diff < -loopWidth / 2) diff += loopWidth;
+        animateBy(diff);
+      };
+
+      const tick = (ts) => {
+        rafId = 0;
+        if (!mqMob.matches) return;
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        if (tween) {
+          const p = tween.dur > 0 ? Math.min(1, (ts - tween.startTs) / tween.dur) : 1;
+          const eased = 1 - Math.pow(1 - p, 3);
+          offset = wrap(tween.startVal + tween.delta * eased);
+          render();
+          if (p >= 1) tween = null;
+        } else if (!userPaused && !holdPaused && !isDragging && !document.hidden) {
+          offset = wrap(offset + SPEED_PX_PER_SEC * dt);
+          render();
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+
+      const ensureLoop = () => {
+        measure();
+        if (mqMob.matches) {
+          lastTs = 0;
+          if (!rafId) rafId = requestAnimationFrame(tick);
+          syncUI();
+        } else {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          track.style.transform = '';
+        }
+      };
+
+      pauseBtn?.addEventListener('click', () => {
+        userPaused = !userPaused;
+        tween = null;
+        syncUI();
+      });
+      prevBtn?.addEventListener('click', () => stepDir(-1));
+      nextBtn?.addEventListener('click', () => stepDir(1));
+      dots.forEach((dot, i) => dot.addEventListener('click', () => jumpToIndex(i)));
+
+      // Touch / pointer swipe with click-vs-drag guard
+      viewport.addEventListener('pointerdown', (e) => {
+        if (!mqMob.matches) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        measure();
+        isDragging = true;
+        dragAxis = null;
+        draggedPx = 0;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragOriginOffset = offset;
+        tween = null;
+      });
+      viewport.addEventListener('pointermove', (e) => {
+        if (!isDragging || !mqMob.matches) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (!dragAxis) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+          dragAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+          if (dragAxis === 'y') { isDragging = false; return; }
+          viewport.classList.add('is-dragging');
+        }
+        draggedPx = Math.abs(dx);
+        offset = wrap(dragOriginOffset - dx);
+        render();
+      });
+      const endDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove('is-dragging');
+      };
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('pointerleave', endDrag);
+      viewport.addEventListener('click', (e) => {
+        if (draggedPx > 10) { e.preventDefault(); draggedPx = 0; }
+      }, true);
+
+      // Pause gently while inspecting with hover or keyboard focus
+      viewport.addEventListener('mouseenter', () => { holdPaused = true; });
+      viewport.addEventListener('mouseleave', () => { holdPaused = false; });
+      partnerCarousel.addEventListener('focusin', () => { holdPaused = true; });
+      partnerCarousel.addEventListener('focusout', (e) => { if (!partnerCarousel.contains(e.relatedTarget)) holdPaused = false; });
+      mqMob.addEventListener('change', ensureLoop);
+      addEventListener('resize', () => { if (mqMob.matches) measure(); }, { passive: true });
+      document.addEventListener('visibilitychange', () => { lastTs = 0; });
+      ensureLoop();
+    }
+  }
+
   // =========================================================================
   // Editorial Atelier Motion Suite (scroll choreography, loupe, size line,
   // living fitting sheet, magnetic buttons, stitch progress, smooth FAQ)
@@ -306,7 +505,8 @@
 
     markUp('.u-hero-copy .eyebrow, .u-hero-copy h1, .u-hero-copy > p, .u-hero-copy .button-row', 75);
     markUp('section h2, .u-case-model-title h3, .u-case-quote, .u-case-review', 0);
-    markUp('.u-partner-card', 85);
+    if (innerWidth > 800) markUp('.u-partner-card:not(.is-clone)', 85);
+    else markUp('.u-partner-carousel', 0);
     markUp('.u-industry-copy', 60);
     markUp('.u-fit-method article', 70);
     markUp('.u-process-grid li', 60);
