@@ -312,7 +312,7 @@
     markUp('.u-process-grid li', 60);
     markUp('.u-material-points article', 75);
 
-    markCurtain('.u-hero-image, .u-case-real, .u-case-detail, .museum-case-hero, .u-materials figure', true);
+    markCurtain('.u-hero-image, .u-case-real, .u-case-detail, .museum-case-hero-media, .u-materials figure', true);
     markCurtain('.asman-case .pair figure, .asman-case .blue-grid figure, .museum-case-grid figure, .u-industry-image', false);
 
     document.querySelectorAll('.u-case-topline, .u-fit-method article, .u-material-points article').forEach((el, i) => {
